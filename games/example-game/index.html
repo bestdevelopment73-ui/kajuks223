@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Example Game - Click the Circle</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+        }
+        
+        .game-container {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .score {
+            font-size: 1.5em;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+        
+        #gameCanvas {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            cursor: crosshair;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+            display: block;
+            margin: 20px auto;
+        }
+        
+        .instructions {
+            margin-top: 20px;
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        button {
+            margin-top: 20px;
+            padding: 12px 30px;
+            font-size: 1.1em;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border: none;
+            border-radius: 25px;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 87, 108, 0.6);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .back-link {
+            display: inline-block;
+            margin-top: 20px;
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 20px;
+            transition: all 0.3s;
+        }
+        
+        .back-link:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎯 Click the Circle</h1>
+        <div class="score">Score: <span id="score">0</span></div>
+        <canvas id="gameCanvas" width="500" height="500"></canvas>
+        <div class="instructions">Click the moving circle to score points!</div>
+        <button id="resetBtn">Reset Game</button>
+        <br>
+        <a href="../../" class="back-link">← Back to Games</a>
+    </div>
+    
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const resetBtn = document.getElementById('resetBtn');
+        
+        let score = 0;
+        let circle = {
+            x: 250,
+            y: 250,
+            radius: 30,
+            dx: 3,
+            dy: 3,
+            color: '#f5576c'
+        };
+        
+        function drawCircle() {
+            ctx.beginPath();
+            ctx.arc(circle.x, circle.y, circle.radius, 0, Math.PI * 2);
+            ctx.fillStyle = circle.color;
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.closePath();
+        }
+        
+        function updateCircle() {
+            // Move circle
+            circle.x += circle.dx;
+            circle.y += circle.dy;
+            
+            // Bounce off walls
+            if (circle.x + circle.radius > canvas.width || circle.x - circle.radius < 0) {
+                circle.dx = -circle.dx;
+            }
+            if (circle.y + circle.radius > canvas.height || circle.y - circle.radius < 0) {
+                circle.dy = -circle.dy;
+            }
+        }
+        
+        function drawGame() {
+            // Clear canvas
+            ctx.fillStyle = '#f0f0f0';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+            for (let i = 0; i < canvas.height; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+            
+            updateCircle();
+            drawCircle();
+            
+            requestAnimationFrame(drawGame);
+        }
+        
+        function isClickOnCircle(mouseX, mouseY) {
+            const distance = Math.sqrt(
+                Math.pow(mouseX - circle.x, 2) + Math.pow(mouseY - circle.y, 2)
+            );
+            return distance <= circle.radius;
+        }
+        
+        canvas.addEventListener('click', (event) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = event.clientX - rect.left;
+            const mouseY = event.clientY - rect.top;
+            
+            if (isClickOnCircle(mouseX, mouseY)) {
+                score++;
+                scoreElement.textContent = score;
+                
+                // Increase difficulty
+                circle.dx *= 1.05;
+                circle.dy *= 1.05;
+                
+                // Random color
+                circle.color = `hsl(${Math.random() * 360}, 70%, 60%)`;
+                
+                // Flash effect
+                canvas.style.boxShadow = '0 5px 30px rgba(245, 87, 108, 0.8)';
+                setTimeout(() => {
+                    canvas.style.boxShadow = '0 5px 20px rgba(0, 0, 0, 0.3)';
+                }, 100);
+            }
+        });
+        
+        resetBtn.addEventListener('click', () => {
+            score = 0;
+            scoreElement.textContent = score;
+            circle.x = 250;
+            circle.y = 250;
+            circle.dx = 3;
+            circle.dy = 3;
+            circle.color = '#f5576c';
+        });
+        
+        // Start game
+        drawGame();
+    </script>
+</body>
+</html>
